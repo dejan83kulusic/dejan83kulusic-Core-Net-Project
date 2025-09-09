@@ -9,11 +9,7 @@ namespace Core_Net_Project.Services
         private readonly string _connectionString;
         private readonly IMemoryCache _cache;
         private readonly TimeSpan _cacheDuration = TimeSpan.FromHours(24);
-<<<<<<< HEAD
 
-        // Čuvamo sve keširane liste postova
-=======
->>>>>>> a5c34d7 (my pull reustInitial commit - Core Net Project)
         private readonly HashSet<string> _postsCacheKeys = new();
 
         public CoreNetService(string connectionString, IMemoryCache cache)
@@ -211,11 +207,7 @@ namespace Core_Net_Project.Services
                 };
 
                 await transaction.CommitAsync();
-
-<<<<<<< HEAD
-                // Briše keš
-=======
->>>>>>> a5c34d7 (my pull reustInitial commit - Core Net Project)
+            
                 InvalidateCache(id);
 
                 return post;
@@ -226,11 +218,7 @@ namespace Core_Net_Project.Services
                 throw;
             }
         }
-<<<<<<< HEAD
 
-
-=======
->>>>>>> a5c34d7 (my pull reustInitial commit - Core Net Project)
         public async Task<bool> DeletePostAsync(Guid id)
         {
             const string sql = @"
@@ -270,15 +258,13 @@ namespace Core_Net_Project.Services
 
          public void InvalidateCache(Guid postId)
         {
-<<<<<<< HEAD
-            // Briše pojedinačni post
+
             _cache.Remove($"post:{postId}");
 
-            // Briše sve keširane liste postova
-=======
+ 
             _cache.Remove($"post:{postId}");
 
->>>>>>> a5c34d7 (my pull reustInitial commit - Core Net Project)
+
             foreach (var key in _postsCacheKeys)
             {
                 _cache.Remove(key);
