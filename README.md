@@ -1,26 +1,33 @@
-Features
-
-Autentikacija: OAuth2 Bearer JWT
-
-posts.read → GET
-
-posts.write → POST/PUT/DELETE
-
-CRUD operacije za postove
-
-Keširanje u memoriji (IMemoryCache)
-
-Transakcije za POST/PUT/DELETE
-
-PostgreSQL baza (Npgsql)
-
-Swagger/OpenAPI dokumentacija
-
-Endpoints
-1. Create Post
-
+Core-Net-Project/
+│
+├── Controllers/
+│   ├── AuthController.cs
+│   └── PostsController.cs
+├── Middleware/
+│   └── OAuthMiddleware.cs
+├── Model/
+│   └── DTOs/
+│       ├── AuthToken.cs
+│       └── Post.cs
+├── Properties/
+│   └── launchSettings.json
+├── Services/
+│   ├── CoreNetService.cs
+│   ├── ICoreNetServices.cs
+│   ├── IOAuthService.cs
+│   └── OAuthService.cs
+├── Core-Net-Project.csproj
+├── Core-Net-Project.http
+├── Program.cs
+├── appsettings.json
+├── appsettings.Development.json
+├── libman.json
+├── .gitattributes
+├── .gitignore
+├── Core-Net-Project.sln
+└── README.md
 POST /api/posts
-Scope: posts.write
+Autentikacija: zahtijeva autentifikovanog korisnika (Identity / OAuth)
 
 Request:
 
@@ -39,10 +46,13 @@ Response: 201 Created
   "createdAt": "2025-09-09T12:00:00Z"
 }
 
-2. Get Post
+
+Napomena: POST operacije su unutar transakcije; keš za post i liste stranica se invalidira.
+
+Get Post
 
 GET /api/posts/{id}
-Scope: posts.read
+Autentikacija: zahtijeva autentifikovanog korisnika
 
 Response: 200 OK
 
@@ -55,30 +65,37 @@ Response: 200 OK
   "deletedAt": null
 }
 
-3. Get Posts (paged)
+Get Posts (paged)
 
 GET /api/posts?page=1&pageSize=20
-Scope: posts.read
+Autentikacija: zahtijeva autentifikovanog korisnika
 
 Optional filters:
 
 title
 
-from
+from (datetime)
 
-to
+to (datetime)
 
 Response: 200 OK
 
 [
-  { "id": "uuid1", "title": "Post 1", "body": "...", "createdAt": "..."},
-  { "id": "uuid2", "title": "Post 2", "body": "...", "createdAt": "..."}
+  { "id": "uuid1", "title": "Post 1", "body": "...", "createdAt": "..." },
+  { "id": "uuid2", "title": "Post 2", "body": "...", "createdAt": "..." }
 ]
 
-4. Update Post
+
+Napomena:
+
+Default pageSize: 20
+
+Max pageSize: 100
+
+Update Post
 
 PUT /api/posts/{id}
-Scope: posts.write
+Autentikacija: zahtijeva autentifikovanog korisnika
 
 Request:
 
@@ -89,17 +106,37 @@ Request:
 
 
 Response: 200 OK
-Keš za post:{id} i liste stranica se invalidira.
+Keš za post i liste stranica se invalidira. PUT operacije su unutar transakcije.
 
-5. Delete Post
+Delete Post
 
 DELETE /api/posts/{id}
-Scope: posts.write
+Autentikacija: zahtijeva autentifikovanog korisnika
 
 Response: 204 No Content
-Logičko brisanje (deletedAt) i keš invalidacija.
+Logičko brisanje (deletedAt) i keš invalidacija. DELETE operacije su unutar transakcije.
 
-Database Setup (PostgreSQL)
+Autentikacija – ASP.NET Core Identity / OAuth
+
+Koristi se Identity za korisničke račune i login.
+
+OAuth token se generiše preko AuthController i koristi se za autorizaciju endpoint-a.
+
+Pristup API endpoint-ima zahtijeva validan Identity / OAuth token.
+
+Primjer zaglavlja za autorizaciju:
+
+Authorization: Bearer <identity_token>
+
+Caching
+
+post:{id} → kešira pojedinačne postove
+
+posts_page{page}_size{pageSize} → kešira liste postova
+
+Ručna invalidacija na PUT/DELETE
+
+Baza (PostgreSQL)
 CREATE DATABASE my_db;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
@@ -118,20 +155,4 @@ CREATE INDEX idx_posts_title ON posts(title);
 
 Connection string (.NET 9):
 
-"Host=localhost;Port=5432;Database=my_db;Username=postgres;Password=root;"
-
-Caching
-
-post:{id} → kešira pojedinačne postove
-
-posts_page{page}_size{pageSize} → kešira liste postova
-
-Ručna invalidacija na PUT/DELETE
-
-Notes
-
-.NET 9, klasični kontroleri
-
-Swagger/OpenAPI dostupno na /swagger
-
-SQL upiti parametrizirani radi sigurnosti
+Host=localhost;Port=5432;Database=my_db;Username=postgres;Password=root;
