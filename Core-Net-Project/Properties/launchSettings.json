@@ -3,27 +3,29 @@
     "IIS Express": {
       "commandName": "IISExpress",
       "launchBrowser": true,
+      "launchUrl": "index.html",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "http://localhost:5001",
-      "sslPort": 0
+      "applicationUrl": "https://localhost:44337",
+      "sslPort": 44337
     },
     "Core_Net_Project": {
       "commandName": "Project",
       "launchBrowser": true,
+      "launchUrl": "index.html",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
-      "applicationUrl": "http://localhost:5001"
+      "applicationUrl": "https://localhost:44337"
     }
   },
   "iisSettings": {
     "windowsAuthentication": false,
     "anonymousAuthentication": true,
     "iisExpress": {
-      "applicationUrl": "http://localhost:62697/",
+      "applicationUrl": "http://localhost:62697",
       "sslPort": 44337
     }
   }

@@ -1,85 +1,73 @@
-﻿using Core_Net_Project.Services;
+﻿using Core_Net_Project.Middleware;
+using Core_Net_Project.Services;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.AddMemoryCache();
+
+
 builder.Services.AddScoped<ICoreNetServices>(sp =>
 {
+    var config = sp.GetRequiredService<IConfiguration>();
     var cache = sp.GetRequiredService<IMemoryCache>();
-    return new CoreNetService(connectionString, cache);
+    var connStr = config.GetConnectionString("DefaultConnection");
+    return new CoreNetService(connStr, cache);
 });
+
+builder.Services.AddSingleton<IOAuthService, OAuthService>();
 
 builder.Services.AddControllers();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            ValidateLifetime = false,
-            ValidateIssuerSigningKey = false
-        };
+        Version = "v1",
+        Title = "WebAPI",
+        Description = "Product WebAPI"
     });
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("PostsRead", policy => policy.RequireClaim("scope", "posts.read"));
-    options.AddPolicy("PostsWrite", policy => policy.RequireClaim("scope", "posts.write"));
-});
-
-
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Posts API", Version = "v1" });
-
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
+        Scheme = "Bearer",
+        BearerFormat = "OpaqueToken",
+        In = ParameterLocation.Header,
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Lokalni razvoj: unos tokena nije potreban"
+        Description = "OAuth2 Bearer token"
     });
 
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement {
         {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            new OpenApiSecurityScheme {
+                Reference = new OpenApiReference {
+                    Id = "Bearer",
+                    Type = ReferenceType.SecurityScheme
+                }
             },
-            Array.Empty<string>()
+            new List<string>()
         }
     });
 });
 
 var app = builder.Build();
 
-app.UseRouting();
-app.UseAuthentication();
-app.UseAuthorization();
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Posts API V1");
-    c.RoutePrefix = string.Empty; 
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "WebAPI V1");  
 });
 
-app.UseEndpoints(endpoints =>
-{
-    endpoints.MapControllers();
-    endpoints.MapGet("/home", () => "API is running!");
-});
+app.UseMiddleware<OAuthMiddleware>();
 
-app.Run(); 
+app.UseHttpsRedirection();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
